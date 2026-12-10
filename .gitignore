@@ -1,0 +1,8 @@
+minishop/config.php
+foundit/config.php
+minishop/uploads/products/*
+minishop/uploads/avatars/*
+!minishop/uploads/products/.gitkeep
+!minishop/uploads/avatars/.gitkeep
+foundit/uploads/items/*
+!foundit/uploads/items/.gitkeep
