@@ -143,3 +143,10 @@ function validate_item(array $input): array
         ],
     ];
 }
+
+/** Đọc tham số GET dạng chuỗi. Nếu là mảng (?q[]=x) hoặc không có thì trả mặc định, tránh warning. */
+function get_str(string $key, string $default = ''): string
+{
+    $v = $_GET[$key] ?? $default;
+    return is_string($v) ? $v : $default;
+}

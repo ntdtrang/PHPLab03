@@ -7,17 +7,20 @@ $me = current_user($pdo);
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= e($pageTitle ?? 'MiniShop') ?> · MiniShop</title>
+<title><?= e($pageTitle ?? 'FoundIt') ?> · FoundIt</title>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
 <header class="topbar">
   <div class="wrap topbar-inner">
-    <a class="brand" href="index.php">🛒 MiniShop</a>
+    <a class="brand" href="index.php">🔎 FoundIt</a>
     <nav class="nav">
-      <a href="index.php">Sản phẩm</a>
+      <a href="index.php">Tin nhặt được</a>
+      <?php if ($me): ?>
+        <a href="item_create.php">+ Đăng tin</a>
+        <a href="my_items.php">Tin của tôi</a>
+      <?php endif; ?>
       <?php if (is_admin($me)): ?>
-        <a href="product_create.php">+ Thêm sản phẩm</a>
         <a href="admin_users.php">Quản lý user</a>
       <?php endif; ?>
     </nav>

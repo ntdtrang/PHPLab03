@@ -1,5 +1,7 @@
 CREATE DATABASE IF NOT EXISTS foundit
-  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CHARACTER SET utf8mb4 
+COLLATE utf8mb4_unicode_ci;
+
 USE foundit;
 
 DROP TABLE IF EXISTS items;
@@ -8,7 +10,7 @@ DROP TABLE IF EXISTS users;
 CREATE TABLE users (
   id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   username      VARCHAR(30)  NOT NULL UNIQUE,
-  email         VARCHAR(120) NOT NULL UNIQUE,
+  email         VARCHAR(255) NOT NULL UNIQUE,
   full_name     VARCHAR(100) NOT NULL,
   password_hash VARCHAR(255) NOT NULL,
   role          ENUM('admin','user') NOT NULL DEFAULT 'user',
@@ -34,6 +36,8 @@ CREATE TABLE items (
   INDEX idx_items_category (category)
 ) ENGINE=InnoDB;
 
--- Admin tạo bằng SQL (không qua form). Thay <HASH> bằng hash bạn tự sinh.
+-- Admin tạo bằng SQL (không qua form). 
 INSERT INTO users (username, email, full_name, password_hash, role)
 VALUES ('admin', 'admin@foundit.local', 'Phòng Công tác Sinh viên', '<HASH>', 'admin');
+
+
