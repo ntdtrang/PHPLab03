@@ -1,18 +1,26 @@
 <?php
 declare(strict_types=1);
-// Tạo biến $pdo dùng chung. Trang nào cần database chỉ việc require file này.
- 
-$db  = $config['db'];
+
+// Đọc thông tin kết nối database từ config.php
+$db = $config['db'];
+
+// Tạo DSN
 $dsn = "mysql:host={$db['host']};port={$db['port']};dbname={$db['name']};charset=utf8mb4";
- 
+
 try {
+    // Tạo kết nối PDO
     $pdo = new PDO($dsn, $db['user'], $db['pass'], [
-        PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION, // lỗi SQL -> exception
-        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,       // $row['name']
-        PDO::ATTR_EMULATE_PREPARES   => false,                  // prepare thật ở MySQL
+        PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        PDO::ATTR_EMULATE_PREPARES   => false,
     ]);
+
 } catch (PDOException $ex) {
-    error_log('DB connection failed: ' . $ex->getMessage()); // chi tiết: cho lập trình viên
+
+    // Ghi lỗi chi tiết vào log dành cho lập trình viên
+    error_log('DB connection failed: ' . $ex->getMessage());
+
+    // Thông báo chung cho người dùng
     http_response_code(500);
-    exit('Không kết nối được cơ sở dữ liệu. Vui lòng thử lại sau.'); // câu chung: cho người dùng
+    exit('Không kết nối được cơ sở dữ liệu. Vui lòng thử lại sau.');
 }
