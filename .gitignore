@@ -6,3 +6,5 @@ minishop/uploads/avatars/*
 !minishop/uploads/avatars/.gitkeep
 foundit/uploads/items/*
 !foundit/uploads/items/.gitkeep
+foundit/uploads/avatars/*
+!foundit/uploads/avatars/.gitkeep
