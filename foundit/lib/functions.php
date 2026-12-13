@@ -97,11 +97,14 @@ function validate_item(array $input): array
 {
     $errors = [];
 
-    $title = trim((string)($input['title'] ?? ''));
-    $description = trim((string)($input['description'] ?? ''));
-    $category = (string)($input['category'] ?? '');
-    $location = trim((string)($input['location'] ?? ''));
-    $foundDate = (string)($input['found_date'] ?? '');
+    // Chỉ nhận chuỗi; nếu ai đó gửi title[]=x (mảng) thì coi như rỗng, không bị warning
+    $get = fn(string $k): string => is_string($input[$k] ?? null) ? trim($input[$k]) : '';
+
+    $title       = $get('title');
+    $description = $get('description');
+    $category    = $get('category');
+    $location    = $get('location');
+    $foundDate   = $get('found_date');
 
     if (mb_strlen($title) < 3 || mb_strlen($title) > 120) {
         $errors['title'] = 'Tiêu đề phải từ 3 đến 120 ký tự.';

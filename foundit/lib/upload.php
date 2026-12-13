@@ -1,7 +1,10 @@
 <?php
 declare(strict_types=1);
 
-// Các MIME type được phép
+// Upload ảnh an toàn qua "năm cửa":
+// 1) không lỗi upload  2) không quá dung lượng  3) kiểu thật (finfo) nằm trong whitelist
+// 4) đặt tên mới bằng random_bytes  5) move_uploaded_file vào uploads/
+
 const ALLOWED_IMAGE_TYPES = [
     'image/jpeg' => 'jpg',
     'image/png'  => 'png',
@@ -9,121 +12,67 @@ const ALLOWED_IMAGE_TYPES = [
 ];
 
 /**
- * Upload ảnh an toàn.
- *
- * Trả về:
- * ok = true, name = tên file mới
- * ok = false, error = lý do từ chối
+ * ok=true,  name=null  : người dùng không chọn file
+ * ok=true,  name='...' : đã lưu, name là tên file mới
+ * ok=false             : bị từ chối, error là lý do
+ * $folder là 'items' hoặc 'avatars'.
  */
-function save_uploaded_image(
-    ?array $file,
-    string $folder,
-    int $maxBytes
-): array {
+function save_uploaded_image(?array $file, string $folder, int $maxBytes): array
+{
+    $fail = fn(string $msg): array => ['ok' => false, 'name' => null, 'error' => $msg];
 
-    // Không có file
-    if (
-        $file === null ||
-        ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE
-    ) {
-        return [
-            'ok' => true,
-            'name' => null,
-            'error' => null
-        ];
+    if ($file === null || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+        return ['ok' => true, 'name' => null, 'error' => null];
     }
 
-    // Cửa 1: Kiểm tra lỗi upload
-    if (
-        $file['error'] !== UPLOAD_ERR_OK ||
-        !is_uploaded_file($file['tmp_name'])
-    ) {
-        return [
-            'ok' => false,
-            'name' => null,
-            'error' => 'Upload thất bại.'
-        ];
+    // Cửa 1: lỗi upload (kể cả vượt upload_max_filesize trong php.ini)
+    if (in_array($file['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
+        return $fail('Ảnh không được vượt quá 2 MB.');
+    }
+    if ($file['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) {
+        return $fail('Upload thất bại.');
     }
 
-    // Cửa 2: Kiểm tra dung lượng
-    $size = filesize($file['tmp_name']);
-
-    if ($size === false || $size > $maxBytes) {
-        return [
-            'ok' => false,
-            'name' => null,
-            'error' => 'Ảnh không được vượt quá 2 MB.'
-        ];
+    // Cửa 2: dung lượng do server đo
+    if ($file['size'] > $maxBytes) {
+        return $fail('Ảnh không được vượt quá 2 MB.');
     }
 
-    // Cửa 3: Kiểm tra MIME thực tế
-    $finfo = new finfo(FILEINFO_MIME_TYPE);
-    $mime = $finfo->file($file['tmp_name']);
-
+    // Cửa 3: kiểu THẬT đọc từ nội dung file, không tin $file['type'] hay đuôi file
+    $mime = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
     if (!isset(ALLOWED_IMAGE_TYPES[$mime])) {
-        return [
-            'ok' => false,
-            'name' => null,
-            'error' => 'Chỉ chấp nhận JPG, PNG hoặc WEBP.'
-        ];
+        return $fail('Chỉ chấp nhận ảnh JPG, PNG hoặc WEBP.');
     }
 
-    // Cửa 4: Tạo tên file ngẫu nhiên
-    $extension = ALLOWED_IMAGE_TYPES[$mime];
-    $filename = bin2hex(random_bytes(16)) . '.' . $extension;
+    // Cửa 4: tên mới ngẫu nhiên, đuôi lấy từ whitelist
+    $name = bin2hex(random_bytes(16)) . '.' . ALLOWED_IMAGE_TYPES[$mime];
 
-    // Đảm bảo thư mục tồn tại
-    if (!is_dir($folder)) {
-        if (!mkdir($folder, 0755, true) && !is_dir($folder)) {
-            return [
-                'ok' => false,
-                'name' => null,
-                'error' => 'Không thể tạo thư mục upload.'
-            ];
-        }
+    // Cửa 5: chuyển vào thư mục đích
+    $dir = __DIR__ . '/../uploads/' . $folder;
+    if (!is_dir($dir) && !mkdir($dir, 0755, true)) {
+        return $fail('Không tạo được thư mục lưu ảnh.');
+    }
+    if (!move_uploaded_file($file['tmp_name'], $dir . '/' . $name)) {
+        return $fail('Không lưu được ảnh.');
     }
 
-    // Cửa 5: Di chuyển file upload
-    $destination = rtrim($folder, DIRECTORY_SEPARATOR)
-        . DIRECTORY_SEPARATOR . $filename;
-
-    if (!move_uploaded_file($file['tmp_name'], $destination)) {
-        return [
-            'ok' => false,
-            'name' => null,
-            'error' => 'Không thể lưu ảnh.'
-        ];
-    }
-
-    return [
-        'ok' => true,
-        'name' => $filename,
-        'error' => null
-    ];
+    return ['ok' => true, 'name' => $name, 'error' => null];
 }
 
-/* ---------- Delete uploaded image ---------- */
-
-function delete_uploaded_image(
-    ?string $filename,
-    string $folder
-): bool {
-
-    if ($filename === null || $filename === '') {
-        return true;
+/** Xoá ảnh cũ. Chỉ xoá file do app tạo (32 ký tự hex) nên không thể xoá ra ngoài uploads/. */
+function delete_upload(string $folder, ?string $name): void
+{
+    if ($name === null || !preg_match('/\A[a-f0-9]{32}\.(jpg|png|webp)\z/', $name)) {
+        return;
     }
-
-    // Chỉ chấp nhận tên file do ứng dụng tạo
-    if (!preg_match('/\A[a-f0-9]{32}\.(jpg|png|webp)\z/', $filename)) {
-        return false;
+    $path = __DIR__ . '/../uploads/' . $folder . '/' . $name;
+    if (is_file($path)) {
+        unlink($path);
     }
+}
 
-    $path = rtrim($folder, DIRECTORY_SEPARATOR)
-        . DIRECTORY_SEPARATOR . $filename;
-
-    if (!is_file($path)) {
-        return true;
-    }
-
-    return unlink($path);
+/** Đường dẫn để in vào thẻ <img>. */
+function upload_url(string $folder, ?string $name): ?string
+{
+    return $name ? 'uploads/' . $folder . '/' . rawurlencode(basename($name)) : null;
 }
