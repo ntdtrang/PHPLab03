@@ -13,7 +13,7 @@
 ```
 PHP-Lab03/
 ├── minishop/          Phần 1A: chạy lại ứng dụng MiniShop theo Instruction
-├── foundit/           Phần 1B: ứng dụng FoundIt - Campus Lost & Found (đang thực hiện)
+├── foundit/           Phần 1B: ứng dụng FoundIt - Campus Lost & Found 
 ├── .gitignore
 └── README.md
 ```
@@ -21,7 +21,7 @@ PHP-Lab03/
 | Phần | Trạng thái |
 |---|---|
 | 1A - MiniShop | Hoàn thành chức năng |
-| 1B - FoundIt | Đang thực hiện |
+| 1B - FoundIt | Hoàn thành chức năng |
 | Problem Solving, Interview | Thực hiện trong report PDF |
 
 
@@ -79,9 +79,18 @@ php -S localhost:8000
 - Thư mục `minishop/sample-images/` chứa ảnh dùng để thử upload, gồm `shell.jpg` (file PHP đổi đuôi, phải bị từ chối) và `big-photo.jpg` (lớn hơn 2 MB, phải bị từ chối).
 - Ảnh do người dùng upload (`uploads/products/*`, `uploads/avatars/*`) không được commit.
 
+## Cách chạy FoundIt
+
+1. Import `foundit/database/schema.sql` trong phpMyAdmin, sau đó (tuỳ chọn) `seed_demo.sql`.
+2. Chép `foundit/config.example.php` thành `foundit/config.php`, sửa thông số DB nếu cần.
+3. Nếu dùng dữ liệu mẫu, chép `minishop/sample-images/usb.jpg` thành `foundit/uploads/items/sample.jpg`.
+4. Mở `http://localhost/PHP-Lab03/foundit/index.php`.
+
+Tài khoản admin: `admin` / `Admin@123`.
+
 ## Minh chứng và báo cáo
 
-- Report PDF: `24110261_NguyenThiDiemTrang_PHP-Lab03.pdf` (nộp qua email theo yêu cầu)
+- Report PDF: `24110261_NguyenThiDiemTrang_PHP-Lab03.pdf`
 
 ## Lịch sử thực hiện
 
