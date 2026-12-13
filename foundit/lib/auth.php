@@ -89,8 +89,7 @@ function require_role(PDO $pdo, string $role): array
     $user = require_login($pdo);
 
     if ($user['role'] !== $role) {
-        http_response_code(403);
-        exit('403 — Bạn không có quyền truy cập.');
+        abort_page($pdo, 403, 'Bạn đã đăng nhập nhưng không có quyền truy cập trang này.');
     }
 
     return $user;
