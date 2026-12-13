@@ -1,6 +1,9 @@
 <?php
 declare(strict_types=1);
 
+// Để date('Y-m-d') đúng theo giờ Việt Nam (kiểm tra "ngày không ở tương lai")
+date_default_timezone_set('Asia/Ho_Chi_Minh');
+
 // Thiết lập cookie session
 session_set_cookie_params([
     'httponly' => true,

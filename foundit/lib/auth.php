@@ -115,34 +115,44 @@ function can_manage_item(?array $user, array $item): bool
     );
 }
 
-/* ---------- Item access guard ---------- */
+/* ---------- Hàm gác cửa: đăng nhập -> tìm tin (404) -> kiểm tra quyền (403) ---------- */
 
-function require_manage_item(PDO $pdo, int $itemId): array
+function require_manage_item(PDO $pdo, mixed $rawId): array
 {
     $user = require_login($pdo);
 
-    if ($itemId <= 0) {
-        http_response_code(404);
-        exit('404 — Không tìm thấy tin đăng.');
+    // ?id=abc, ?id=-1, thiếu id -> false -> 404
+    $id = filter_var($rawId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    $item = false;
+
+    if ($id !== false) {
+        $stmt = $pdo->prepare('SELECT * FROM items WHERE id = ?');
+        $stmt->execute([$id]);
+        $item = $stmt->fetch();
     }
 
-    $stmt = $pdo->prepare(
-        'SELECT * FROM items WHERE id = ?'
-    );
-
-    $stmt->execute([$itemId]);
-
-    $item = $stmt->fetch();
-
     if (!$item) {
-        http_response_code(404);
-        exit('404 — Không tìm thấy tin đăng.');
+        abort_page($pdo, 404, 'Không tìm thấy tin đăng.');
     }
 
     if (!can_manage_item($user, $item)) {
-        http_response_code(403);
-        exit('403 — Bạn không có quyền quản lý tin này.');
+        abort_page($pdo, 403, 'Bạn không có quyền quản lý tin này.');
     }
 
     return $item;
+}
+
+/* ---------- Trang lỗi 403 / 404 / 405 ---------- */
+
+function abort_page(PDO $pdo, int $code, string $message): never
+{
+    $titles = [403 => '403 — Forbidden', 404 => '404 — Not Found', 405 => '405 — Method Not Allowed'];
+    http_response_code($code);
+    $pageTitle = $titles[$code] ?? (string)$code;
+    require __DIR__ . '/../partials/header.php';
+    echo '<section class="panel center"><h1>' . e($pageTitle) . '</h1>'
+        . '<p>' . e($message) . '</p>'
+        . '<p><a class="btn" href="index.php">Về trang chủ</a></p></section>';
+    require __DIR__ . '/../partials/footer.php';
+    exit;
 }
