@@ -38,6 +38,6 @@ CREATE TABLE items (
 
 -- Admin tạo bằng SQL (không qua form). 
 INSERT INTO users (username, email, full_name, password_hash, role)
-VALUES ('admin', 'admin@foundit.local', 'Phòng Công tác Sinh viên', '<HASH>', 'admin');
+VALUES ('admin', 'admin@foundit.local', 'Phòng Công tác Sinh viên', '$2y$10$rhAhfnI2IF3ffXrRr5PJbOSOtWeLzJEjJR7XTk/aGogkATzDRYpHe
 
 
